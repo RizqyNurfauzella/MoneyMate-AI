@@ -19,9 +19,14 @@ return [
         'account_sid' => env('TWILIO_ACCOUNT_SID'),
         'auth_token' => env('TWILIO_AUTH_TOKEN'),
         'whatsapp_from' => env('TWILIO_WHATSAPP_FROM'),
+        'webhook_url' => env('TWILIO_WEBHOOK_URL'),
     ],
     'meta_whatsapp' => [
         'token' => env('META_WHATSAPP_TOKEN'),
         'verify_token' => env('META_WHATSAPP_VERIFY_TOKEN', 'moneymate-verify-token'),
+        'app_secret' => env('META_WHATSAPP_APP_SECRET'),
+    ],
+    'whatsapp_webhook' => [
+        'validate_signature' => env('WHATSAPP_VALIDATE_SIGNATURE', false),
     ],
 ];

@@ -105,8 +105,13 @@ META_WHATSAPP_TOKEN=
 GOOGLE_SHEETS_ENABLED=true
 GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/google/service-account.json
 GOOGLE_SHEETS_SPREADSHEET_ID=
-GOOGLE_SHEETS_RANGE=Transactions!A:J
+GOOGLE_SHEETS_RANGE=Transactions!A:K
+TWILIO_WEBHOOK_URL=
+META_WHATSAPP_APP_SECRET=
+WHATSAPP_VALIDATE_SIGNATURE=false
 ```
+
+`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_WHATSAPP_FROM` are required for asynchronous WhatsApp insight replies after queue jobs finish. Without them, Twilio can still receive the immediate TwiML acknowledgement, but MoneyMate cannot send the second interactive insight message.
 
 ### Google Sheets Sync
 
@@ -119,7 +124,7 @@ GOOGLE_SHEETS_RANGE=Transactions!A:J
 GOOGLE_SHEETS_ENABLED=true
 GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/google/service-account.json
 GOOGLE_SHEETS_SPREADSHEET_ID=your_spreadsheet_id
-GOOGLE_SHEETS_RANGE=Transactions!A:J
+GOOGLE_SHEETS_RANGE=Transactions!A:K
 ```
 
 5. Restart backend services:
@@ -133,6 +138,19 @@ New transactions will be appended automatically. To push existing transactions t
 ```bash
 docker compose exec backend php artisan sheets:sync-existing --wa_id="whatsapp:+6289518302225"
 ```
+
+### WhatsApp Webhook Security
+
+For local sandbox testing, `WHATSAPP_VALIDATE_SIGNATURE=false` is convenient. For production, set it to `true` and configure at least one provider signature source:
+
+```env
+WHATSAPP_VALIDATE_SIGNATURE=true
+TWILIO_AUTH_TOKEN=your_twilio_auth_token
+TWILIO_WEBHOOK_URL=https://your-domain.example/api/webhooks/whatsapp
+META_WHATSAPP_APP_SECRET=your_meta_app_secret
+```
+
+When enabled, unsigned or invalid webhook requests are rejected before they can hit queue jobs, Gemini, or Google Sheets.
 
 ## Testing
 
@@ -158,6 +176,7 @@ Coverage target for production work is `>80%`. This scaffold includes test tooli
 - Store API keys in a secret manager, not plain `.env` files.
 - Configure queue workers with supervisor or container orchestration restart policies.
 - Add CI steps for PHPStan/Pint/Pest, Ruff/PyTest, Next lint/build, and Docker image builds.
+- Build the dashboard with `docker compose build dashboard` or `npm run build` inside `/dashboard` before production deployment.
 
 ## Roadmap
 

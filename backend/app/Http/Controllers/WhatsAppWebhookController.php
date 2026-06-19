@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\ParseTextJob;
 use App\Jobs\ProcessOcrJob;
+use App\Infrastructure\WhatsApp\WhatsAppRequestVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -11,6 +12,11 @@ use Illuminate\Support\Facades\Log;
 
 final class WhatsAppWebhookController
 {
+    public function __construct(
+        private readonly WhatsAppRequestVerifier $verifier,
+    ) {
+    }
+
     public function verify(Request $request): JsonResponse|Response
     {
         $mode = $request->query('hub_mode') ?? $request->query('hub.mode');
@@ -43,6 +49,10 @@ final class WhatsAppWebhookController
 
     public function __invoke(Request $request): JsonResponse|Response
     {
+        if (! $this->verifier->verify($request)) {
+            return response()->json(['message' => 'Invalid WhatsApp webhook signature.'], 403);
+        }
+
         $waId = (string) ($request->input('From') ?? $request->input('wa_id') ?? $request->input('from'));
         $body = trim((string) ($request->input('Body') ?? $request->input('message') ?? ''));
         $mediaUrl = $request->input('MediaUrl0') ?? $request->input('media_url');

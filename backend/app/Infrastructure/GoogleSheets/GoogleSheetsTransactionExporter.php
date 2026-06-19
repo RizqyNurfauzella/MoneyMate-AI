@@ -3,9 +3,11 @@
 namespace App\Infrastructure\GoogleSheets;
 
 use App\Models\Transaction;
+use App\Jobs\RefreshGoogleSheetsDashboardJob;
 use Google\Client;
 use Google\Service\Sheets;
 use Google\Service\Sheets\ValueRange;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 final readonly class GoogleSheetsTransactionExporter
@@ -41,45 +43,48 @@ final readonly class GoogleSheetsTransactionExporter
         }
 
         try {
-            $client = new Client();
-            $client->setApplicationName('MoneyMate AI');
-            $client->setAuthConfig($credentials);
-            $client->setScopes([Sheets::SPREADSHEETS]);
+            return Cache::lock("google-sheets:sync:{$spreadsheetId}", 30)
+                ->block(10, function () use ($credentials, $spreadsheetId, $transaction): bool {
+                    $client = new Client();
+                    $client->setApplicationName('MoneyMate AI');
+                    $client->setAuthConfig($credentials);
+                    $client->setScopes([Sheets::SPREADSHEETS]);
 
-            $service = new Sheets($client);
-            $sheetName = $this->sheetName();
-            $this->ensureWorksheet($service, $spreadsheetId, $sheetName);
+                    $service = new Sheets($client);
+                    $sheetName = $this->sheetName();
+                    $this->ensureWorksheet($service, $spreadsheetId, $sheetName);
 
-            if ($this->alreadySynced($service, $spreadsheetId, $sheetName, $transaction->id)) {
-                Log::info('Google Sheets sync skipped because transaction already exists.', [
-                    'transaction_id' => $transaction->id,
-                    'spreadsheet_id' => $spreadsheetId,
-                ]);
+                    if ($this->alreadySynced($service, $spreadsheetId, $sheetName, $transaction->id)) {
+                        Log::info('Google Sheets sync skipped because transaction already exists.', [
+                            'transaction_id' => $transaction->id,
+                            'spreadsheet_id' => $spreadsheetId,
+                        ]);
 
-                return false;
-            }
+                        return false;
+                    }
 
-            $nextRow = $this->nextRow($service, $spreadsheetId, $sheetName);
+                    $nextRow = $this->nextRow($service, $spreadsheetId, $sheetName);
 
-            $service->spreadsheets_values->update(
-                $spreadsheetId,
-                "{$sheetName}!A{$nextRow}:K{$nextRow}",
-                new ValueRange([
-                    'values' => [$this->row($transaction)],
-                ]),
-                [
-                    'valueInputOption' => 'RAW',
-                ],
-            );
+                    $service->spreadsheets_values->update(
+                        $spreadsheetId,
+                        "{$sheetName}!A{$nextRow}:K{$nextRow}",
+                        new ValueRange([
+                            'values' => [$this->row($transaction)],
+                        ]),
+                        [
+                            'valueInputOption' => 'RAW',
+                        ],
+                    );
 
-            Log::info('Transaction synced to Google Sheets.', [
-                'transaction_id' => $transaction->id,
-                'spreadsheet_id' => $spreadsheetId,
-            ]);
+                    Log::info('Transaction synced to Google Sheets.', [
+                        'transaction_id' => $transaction->id,
+                        'spreadsheet_id' => $spreadsheetId,
+                    ]);
 
-            $this->refreshDashboard($spreadsheetId);
+                    $this->refreshDashboard($spreadsheetId);
 
-            return true;
+                    return true;
+                });
         } catch (\Throwable $exception) {
             Log::error('Google Sheets sync failed.', [
                 'transaction_id' => $transaction->id,
@@ -112,14 +117,8 @@ final readonly class GoogleSheetsTransactionExporter
 
     private function refreshDashboard(string $spreadsheetId): void
     {
-        try {
-            (new GoogleSheetsDashboardBuilder())->build($spreadsheetId);
-        } catch (\Throwable $exception) {
-            Log::warning('Google Sheets dashboard refresh failed.', [
-                'spreadsheet_id' => $spreadsheetId,
-                'message' => $exception->getMessage(),
-            ]);
-        }
+        RefreshGoogleSheetsDashboardJob::dispatch($spreadsheetId)
+            ->delay(now()->addSeconds(15));
     }
 
     private function ensureWorksheet(Sheets $service, string $spreadsheetId, string $sheetName): void

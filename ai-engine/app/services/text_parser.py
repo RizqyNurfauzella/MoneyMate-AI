@@ -26,7 +26,7 @@ class TextParserService:
                 description=description,
                 category=ai_result.get("category") or self._guess_category(payload.text.lower()),
                 merchant=ai_result.get("merchant") or self._guess_merchant(payload.text),
-                transaction_date=self._normalize_date(ai_result.get("transaction_date")),
+                transaction_date=self._date_from_text_or_ai(payload.text, ai_result.get("transaction_date")),
                 confidence=float(ai_result.get("confidence", 0.8)),
                 raw=ai_result,
             )
@@ -80,6 +80,25 @@ class TextParserService:
             except ValueError:
                 return date.today()
         return date.today()
+
+    @classmethod
+    def _date_from_text_or_ai(cls, text: str, ai_value: str | date | None) -> date:
+        lowered = text.lower()
+        if cls._has_date_hint(lowered):
+            return cls._extract_date(lowered)
+
+        return cls._normalize_date(ai_value)
+
+    @staticmethod
+    def _has_date_hint(text: str) -> bool:
+        if any(word in text for word in ["hari ini", "today", "kemarin", "yesterday", "besok", "tomorrow"]):
+            return True
+
+        month_pattern = (
+            "januari|februari|maret|april|mei|juni|juli|agustus|"
+            "september|oktober|november|desember"
+        )
+        return re.search(rf"(?:tanggal|tgl)?\s*\d{{1,2}}\s+({month_pattern})(?:\s+\d{{4}})?", text) is not None
 
     @staticmethod
     def _extract_amount(text: str) -> int:

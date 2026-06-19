@@ -65,3 +65,21 @@ it('returns a multi-transaction Twilio acknowledgement for multiline messages', 
 
     Queue::assertPushed(ParseTextJob::class);
 });
+
+it('rejects unsigned WhatsApp webhooks when signature validation is enabled', function () {
+    config()->set('services.whatsapp_webhook.validate_signature', true);
+    Queue::fake();
+
+    $response = $this->post('/api/webhooks/whatsapp', [
+        'From' => 'whatsapp:+628123456789',
+        'Body' => 'beli kopi 58000 hari ini',
+        'MessageSid' => 'SM125',
+    ]);
+
+    $response->assertForbidden()
+        ->assertJson([
+            'message' => 'Invalid WhatsApp webhook signature.',
+        ]);
+
+    Queue::assertNothingPushed();
+});

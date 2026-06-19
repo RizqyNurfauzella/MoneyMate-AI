@@ -19,7 +19,9 @@ final readonly class TransactionIngestionService
         return DB::transaction(function () use ($data): string {
             $transaction = $this->transactions->storeParsed($data);
 
-            TransactionCreated::dispatch($transaction->id);
+            if ($transaction->wasRecentlyCreated) {
+                TransactionCreated::dispatch($transaction->id);
+            }
 
             return $transaction->id;
         });

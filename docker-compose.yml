@@ -74,7 +74,11 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+      TWILIO_WEBHOOK_URL: ${TWILIO_WEBHOOK_URL:-}
       META_WHATSAPP_TOKEN: ${META_WHATSAPP_TOKEN:-}
+      META_WHATSAPP_VERIFY_TOKEN: ${META_WHATSAPP_VERIFY_TOKEN:-moneymate-verify-token}
+      META_WHATSAPP_APP_SECRET: ${META_WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VALIDATE_SIGNATURE: ${WHATSAPP_VALIDATE_SIGNATURE:-false}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -124,6 +128,14 @@ services:
       GOOGLE_SHEETS_SPREADSHEET_ID: ${GOOGLE_SHEETS_SPREADSHEET_ID:-}
       GOOGLE_SHEETS_RANGE: ${GOOGLE_SHEETS_RANGE:-Transactions!A:K}
       WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-twilio}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+      TWILIO_WEBHOOK_URL: ${TWILIO_WEBHOOK_URL:-}
+      META_WHATSAPP_TOKEN: ${META_WHATSAPP_TOKEN:-}
+      META_WHATSAPP_VERIFY_TOKEN: ${META_WHATSAPP_VERIFY_TOKEN:-moneymate-verify-token}
+      META_WHATSAPP_APP_SECRET: ${META_WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VALIDATE_SIGNATURE: ${WHATSAPP_VALIDATE_SIGNATURE:-false}
     depends_on:
       postgres:
         condition: service_healthy
@@ -181,8 +193,8 @@ services:
       dockerfile: Dockerfile
     container_name: moneymate-dashboard
     restart: unless-stopped
+    command: ["npm", "run", "dev"]
     environment:
-      NODE_ENV: ${NODE_ENV:-development}
       BACKEND_INTERNAL_URL: http://backend:8000
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
     ports:
