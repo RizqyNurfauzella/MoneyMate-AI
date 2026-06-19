@@ -23,9 +23,14 @@ final class ParseTextJob implements ShouldQueue
     {
         try {
             $parsedTransactions = $ai->parseTextBatch($this->text);
+            $transactionIds = [];
 
             foreach ($parsedTransactions as $parsed) {
-                $transactions->ingest(ParsedTransactionData::fromAiPayload($this->waId, $parsed, 'whatsapp_text'));
+                $transactionIds[] = $transactions->ingest(ParsedTransactionData::fromAiPayload($this->waId, $parsed, 'whatsapp_text'));
+            }
+
+            if ($transactionIds !== []) {
+                SendWhatsAppInsightJob::dispatch($this->waId, $transactionIds);
             }
         } catch (\Throwable $exception) {
             Log::error('ParseTextJob failed', [

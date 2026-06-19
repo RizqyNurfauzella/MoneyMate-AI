@@ -230,6 +230,7 @@ final readonly class GoogleSheetsTransactionExporter
         return match ($source) {
             'whatsapp_text' => 'WhatsApp',
             'whatsapp_image' => 'WhatsApp Struk',
+            'whatsapp_receipt' => 'WhatsApp Struk',
             default => $this->displayText(str_replace('_', ' ', (string) $source)),
         };
     }

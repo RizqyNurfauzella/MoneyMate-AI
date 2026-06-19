@@ -23,9 +23,14 @@ final class ProcessOcrJob implements ShouldQueue
     {
         try {
             $result = $ocr->scanReceipt($this->imageUrl);
+            $transactionIds = [];
 
             foreach ($result['transactions'] ?? [] as $parsed) {
-                $transactions->ingest(ParsedTransactionData::fromAiPayload($this->waId, $parsed, 'whatsapp_receipt'));
+                $transactionIds[] = $transactions->ingest(ParsedTransactionData::fromAiPayload($this->waId, $parsed, 'whatsapp_receipt'));
+            }
+
+            if ($transactionIds !== []) {
+                SendWhatsAppInsightJob::dispatch($this->waId, $transactionIds);
             }
         } catch (\Throwable $exception) {
             Log::error('ProcessOcrJob failed', [

@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\ParseTextJob;
 use Illuminate\Support\Facades\Queue;
 
 it('returns a friendly webhook status for browser visits', function () {
@@ -44,7 +45,9 @@ it('returns a Twilio WhatsApp acknowledgement for inbound messages', function ()
 
     $response->assertOk()
         ->assertHeader('Content-Type', 'text/xml; charset=UTF-8')
-        ->assertSee('<Response><Message>Siap, transaksi sedang dicatat oleh MoneyMate AI.</Message></Response>', false);
+        ->assertSee('<Response><Message>Siap, transaksi sedang diproses. Sebentar lagi aku kirim ringkasan, insight hemat/boros, dan link dashboard kamu.</Message></Response>', false);
+
+    Queue::assertPushed(ParseTextJob::class);
 });
 
 it('returns a multi-transaction Twilio acknowledgement for multiline messages', function () {
@@ -58,5 +61,7 @@ it('returns a multi-transaction Twilio acknowledgement for multiline messages', 
 
     $response->assertOk()
         ->assertHeader('Content-Type', 'text/xml; charset=UTF-8')
-        ->assertSee('<Response><Message>Siap, 3 transaksi sedang dicatat oleh MoneyMate AI.</Message></Response>', false);
+        ->assertSee('<Response><Message>Siap, 3 transaksi sedang diproses. Sebentar lagi aku kirim ringkasan, insight hemat/boros, dan link dashboard kamu.</Message></Response>', false);
+
+    Queue::assertPushed(ParseTextJob::class);
 });

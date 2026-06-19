@@ -59,7 +59,7 @@ final class WhatsAppWebhookController
             ProcessOcrJob::dispatch($waId, (string) $mediaUrl);
 
             if ($isTwilioRequest) {
-                return $this->twilioReply('Struk diterima. MoneyMate sedang membaca struk dan akan mencatat transaksinya.');
+                return $this->twilioReply('Struk diterima. MoneyMate sedang membaca struknya. Setelah tercatat, aku kirim ringkasan dan insight keuanganmu.');
             }
 
             return response()->json(['message' => 'receipt queued'], 202);
@@ -71,8 +71,8 @@ final class WhatsAppWebhookController
             if ($isTwilioRequest) {
                 $transactionCount = count($this->splitTransactionLines($body));
                 $message = $transactionCount > 1
-                    ? "Siap, {$transactionCount} transaksi sedang dicatat oleh MoneyMate AI."
-                    : 'Siap, transaksi sedang dicatat oleh MoneyMate AI.';
+                    ? "Siap, {$transactionCount} transaksi sedang diproses. Sebentar lagi aku kirim ringkasan, insight hemat/boros, dan link dashboard kamu."
+                    : 'Siap, transaksi sedang diproses. Sebentar lagi aku kirim ringkasan, insight hemat/boros, dan link dashboard kamu.';
 
                 return $this->twilioReply($message);
             }
