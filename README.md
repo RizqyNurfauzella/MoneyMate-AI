@@ -103,7 +103,35 @@ TWILIO_AUTH_TOKEN=
 TWILIO_WHATSAPP_FROM=
 META_WHATSAPP_TOKEN=
 GOOGLE_SHEETS_ENABLED=true
-GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/google-service-account.json
+GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/google/service-account.json
+GOOGLE_SHEETS_SPREADSHEET_ID=
+GOOGLE_SHEETS_RANGE=Transactions!A:J
+```
+
+### Google Sheets Sync
+
+1. Create a Google Cloud service account and enable Google Sheets API.
+2. Download the service account JSON as `docker/google/service-account.json`.
+3. Create a Google Sheet, copy its spreadsheet ID from the URL, and share the sheet with the service account email as Editor.
+4. Set these values in `.env`:
+
+```env
+GOOGLE_SHEETS_ENABLED=true
+GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/google/service-account.json
+GOOGLE_SHEETS_SPREADSHEET_ID=your_spreadsheet_id
+GOOGLE_SHEETS_RANGE=Transactions!A:J
+```
+
+5. Restart backend services:
+
+```bash
+docker compose up -d --build backend backend-worker
+```
+
+New transactions will be appended automatically. To push existing transactions to Sheets:
+
+```bash
+docker compose exec backend php artisan sheets:sync-existing --wa_id="whatsapp:+6289518302225"
 ```
 
 ## Testing

@@ -1,8 +1,14 @@
 .env
+backend/.env
+docker/google/*.json
+.ngrok/
+.runtime-logs/
 .DS_Store
 Thumbs.db
 
 backend/vendor/
+backend/bootstrap/cache/*.php
+!backend/bootstrap/cache/.gitkeep
 backend/.phpunit.cache/
 backend/storage/logs/*.log
 backend/storage/framework/cache/data/
