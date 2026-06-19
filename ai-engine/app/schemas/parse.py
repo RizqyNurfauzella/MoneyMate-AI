@@ -18,3 +18,7 @@ class ParsedTransactionResponse(BaseModel):
     transaction_date: date
     confidence: float = Field(default=0.5, ge=0, le=1)
     raw: dict = Field(default_factory=dict)
+
+
+class ParsedTransactionsBatchResponse(BaseModel):
+    transactions: list[ParsedTransactionResponse] = Field(default_factory=list)

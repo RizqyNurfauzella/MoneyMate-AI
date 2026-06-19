@@ -24,7 +24,8 @@ class GeminiClient:
         prompt = (
             "Extract one personal finance transaction from this message. "
             "Return strict JSON with keys: type, amount, description, category, "
-            "merchant, transaction_date, confidence. Locale: "
+            "merchant, transaction_date, confidence. The type value must be exactly "
+            "'income' or 'expense'. Locale: "
             f"{locale}. Message: {text}"
         )
 

@@ -11,7 +11,7 @@ class OcrService:
     def scan(self, payload: OcrRequest) -> OcrResponse:
         result = self.vision.scan_receipt(str(payload.image_url), payload.locale)
         if result:
-            return OcrResponse(**result)
+            return OcrResponse(**self._normalize_result(result))
 
         return OcrResponse(
             merchant=None,
@@ -31,3 +31,85 @@ class OcrService:
             ],
             confidence=0.1,
         )
+
+    def _normalize_result(self, result: dict) -> dict:
+        merchant = result.get("merchant")
+        items = [self._normalize_item(item) for item in self._as_list(result.get("items"))]
+        transactions = self._as_list(result.get("transactions") or result.get("transaction"))
+
+        if not transactions:
+            transactions = [result]
+
+        normalized_transactions = [
+            self._normalize_transaction(transaction, merchant, result)
+            for transaction in transactions
+        ]
+
+        return {
+            "merchant": merchant,
+            "raw_text": result.get("raw_text"),
+            "items": items,
+            "transactions": normalized_transactions,
+            "confidence": float(result.get("confidence") or 0.7),
+        }
+
+    @staticmethod
+    def _as_list(value) -> list:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return value
+        return [value]
+
+    @staticmethod
+    def _normalize_item(item: dict) -> dict:
+        total_price = item.get("total_price") or item.get("total") or item.get("price") or item.get("amount") or 0
+        quantity = item.get("quantity") or item.get("qty") or 1
+
+        return {
+            "name": item.get("name") or item.get("description") or "Unknown item",
+            "quantity": float(quantity),
+            "unit_price": item.get("unit_price") or item.get("price") or total_price,
+            "total_price": int(total_price),
+        }
+
+    def _normalize_transaction(self, transaction: dict, merchant: str | None, root: dict) -> dict:
+        amount = (
+            transaction.get("amount")
+            or transaction.get("total")
+            or transaction.get("grand_total")
+            or root.get("amount")
+            or root.get("total")
+            or root.get("grand_total")
+            or 0
+        )
+
+        return {
+            "type": self._normalize_type(transaction.get("type")),
+            "amount": int(amount),
+            "description": transaction.get("description") or f"Receipt from {merchant or 'merchant'}",
+            "category": transaction.get("category") or root.get("category"),
+            "merchant": transaction.get("merchant") or merchant,
+            "transaction_date": self._normalize_date(
+                transaction.get("transaction_date") or transaction.get("date") or root.get("transaction_date") or root.get("date")
+            ),
+            "confidence": float(transaction.get("confidence") or root.get("confidence") or 0.7),
+        }
+
+    @staticmethod
+    def _normalize_type(value: str | None) -> str:
+        normalized = (value or "expense").strip().lower()
+        if normalized in {"income", "credit", "inflow", "earning", "revenue", "deposit"}:
+            return "income"
+        return "expense"
+
+    @staticmethod
+    def _normalize_date(value: str | date | None) -> date:
+        if isinstance(value, date):
+            return value
+        if isinstance(value, str):
+            try:
+                return date.fromisoformat(value)
+            except ValueError:
+                return date.today()
+        return date.today()

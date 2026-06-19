@@ -28,6 +28,10 @@ class GeminiVisionClient:
             prompt = (
                 "Read this receipt image and return strict JSON with keys: "
                 "merchant, raw_text, items, transactions, confidence. "
+                "Each item must include name, quantity, unit_price, total_price. "
+                "transactions must be an array. Each transaction must include type "
+                "as exactly 'income' or 'expense', amount, description, category, "
+                "merchant, transaction_date as YYYY-MM-DD, confidence. "
                 f"Locale: {locale}."
             )
             response = self.model.generate_content([
