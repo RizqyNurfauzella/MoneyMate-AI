@@ -1,0 +1,14 @@
+{
+  "intelephense.environment.phpVersion": "8.4.0",
+  "intelephense.environment.includePaths": [
+    "backend/vendor",
+    "backend"
+  ],
+  "intelephense.files.exclude": [
+    "**/.git/**",
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/vendor/bin/**"
+  ],
+  "php.validate.enable": false
+}
