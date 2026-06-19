@@ -8,11 +8,13 @@ RUN apk add --no-cache \
     libpq-dev \
     linux-headers \
     oniguruma-dev \
+    sqlite-dev \
     unzip \
     zip \
-  && docker-php-ext-install intl mbstring pcntl pdo pdo_pgsql sockets \
+    $PHPIZE_DEPS \
   && pecl install redis \
-  && docker-php-ext-enable redis
+  && docker-php-ext-enable redis \
+  && docker-php-ext-install intl mbstring pcntl pdo pdo_pgsql pdo_sqlite sockets
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

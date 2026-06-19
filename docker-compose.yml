@@ -67,6 +67,9 @@ services:
       OCR_ENGINE_URL: http://ocr-engine:5002
       DASHBOARD_URL: http://dashboard:3000
       GOOGLE_SHEETS_ENABLED: ${GOOGLE_SHEETS_ENABLED:-false}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-/var/secrets/google/service-account.json}
+      GOOGLE_SHEETS_SPREADSHEET_ID: ${GOOGLE_SHEETS_SPREADSHEET_ID:-}
+      GOOGLE_SHEETS_RANGE: ${GOOGLE_SHEETS_RANGE:-Transactions!A:K}
       WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-twilio}
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
@@ -86,6 +89,7 @@ services:
     volumes:
       - ./backend:/var/www/html
       - backend_vendor:/var/www/html/vendor
+      - ./docker/google:/var/secrets/google:ro
     networks:
       - moneymate
 
@@ -116,6 +120,9 @@ services:
       AI_ENGINE_URL: http://ai-engine:5001
       OCR_ENGINE_URL: http://ocr-engine:5002
       GOOGLE_SHEETS_ENABLED: ${GOOGLE_SHEETS_ENABLED:-false}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-/var/secrets/google/service-account.json}
+      GOOGLE_SHEETS_SPREADSHEET_ID: ${GOOGLE_SHEETS_SPREADSHEET_ID:-}
+      GOOGLE_SHEETS_RANGE: ${GOOGLE_SHEETS_RANGE:-Transactions!A:K}
       WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-twilio}
     depends_on:
       postgres:
@@ -127,6 +134,7 @@ services:
     volumes:
       - ./backend:/var/www/html
       - backend_vendor:/var/www/html/vendor
+      - ./docker/google:/var/secrets/google:ro
     networks:
       - moneymate
 
