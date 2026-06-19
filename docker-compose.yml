@@ -1,0 +1,201 @@
+name: moneymate-ai
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: moneymate-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-moneymate}
+      POSTGRES_USER: ${POSTGRES_USER:-moneymate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-moneymate} -d ${POSTGRES_DB:-moneymate}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - moneymate
+
+  redis:
+    image: redis:7-alpine
+    container_name: moneymate-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - moneymate
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: moneymate-backend
+    restart: unless-stopped
+    environment:
+      APP_NAME: "MoneyMate AI"
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-moneymate}
+      DB_USERNAME: ${POSTGRES_USER:-moneymate}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AI_ENGINE_URL: http://ai-engine:5001
+      OCR_ENGINE_URL: http://ocr-engine:5002
+      DASHBOARD_URL: http://dashboard:3000
+      GOOGLE_SHEETS_ENABLED: ${GOOGLE_SHEETS_ENABLED:-false}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-twilio}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+      META_WHATSAPP_TOKEN: ${META_WHATSAPP_TOKEN:-}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-engine:
+        condition: service_started
+      ocr-engine:
+        condition: service_started
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+    networks:
+      - moneymate
+
+  backend-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: moneymate-backend-worker
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "redis", "--tries=3", "--backoff=10", "--sleep=1", "--timeout=120"]
+    environment:
+      APP_NAME: "MoneyMate AI"
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-moneymate}
+      DB_USERNAME: ${POSTGRES_USER:-moneymate}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AI_ENGINE_URL: http://ai-engine:5001
+      OCR_ENGINE_URL: http://ocr-engine:5002
+      GOOGLE_SHEETS_ENABLED: ${GOOGLE_SHEETS_ENABLED:-false}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-twilio}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+    networks:
+      - moneymate
+
+  ai-engine:
+    build:
+      context: ./ai-engine
+      dockerfile: Dockerfile
+    container_name: moneymate-ai-engine
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-1.5-flash}
+      SERVICE_PORT: 5001
+    ports:
+      - "${AI_ENGINE_PORT:-5001}:5001"
+    volumes:
+      - ./ai-engine:/app
+    networks:
+      - moneymate
+
+  ocr-engine:
+    build:
+      context: ./ocr-engine
+      dockerfile: Dockerfile
+    container_name: moneymate-ocr-engine
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_VISION_MODEL: ${GEMINI_VISION_MODEL:-gemini-1.5-flash}
+      AI_ENGINE_URL: http://ai-engine:5001
+      SERVICE_PORT: 5002
+    ports:
+      - "${OCR_ENGINE_PORT:-5002}:5002"
+    volumes:
+      - ./ocr-engine:/app
+    networks:
+      - moneymate
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: moneymate-dashboard
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      BACKEND_INTERNAL_URL: http://backend:8000
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "${DASHBOARD_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_started
+    volumes:
+      - ./dashboard:/app
+      - dashboard_node_modules:/app/node_modules
+      - dashboard_next:/app/.next
+    networks:
+      - moneymate
+
+networks:
+  moneymate:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  backend_vendor:
+  dashboard_node_modules:
+  dashboard_next:
