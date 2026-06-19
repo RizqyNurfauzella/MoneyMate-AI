@@ -17,4 +17,5 @@ Route::get('/health', function () {
     ]);
 });
 
+Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify']);
 Route::post('/webhooks/whatsapp', WhatsAppWebhookController::class);

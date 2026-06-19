@@ -22,8 +22,11 @@ final class ParseTextJob implements ShouldQueue
     public function handle(AiEngineClient $ai, TransactionIngestionService $transactions): void
     {
         try {
-            $parsed = $ai->parseText($this->text);
-            $transactions->ingest(ParsedTransactionData::fromAiPayload($this->waId, $parsed, 'whatsapp_text'));
+            $parsedTransactions = $ai->parseTextBatch($this->text);
+
+            foreach ($parsedTransactions as $parsed) {
+                $transactions->ingest(ParsedTransactionData::fromAiPayload($this->waId, $parsed, 'whatsapp_text'));
+            }
         } catch (\Throwable $exception) {
             Log::error('ParseTextJob failed', [
                 'wa_id' => $this->waId,
