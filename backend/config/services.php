@@ -12,6 +12,8 @@ return [
     'google_sheets' => [
         'enabled' => env('GOOGLE_SHEETS_ENABLED', false),
         'credentials' => env('GOOGLE_APPLICATION_CREDENTIALS'),
+        'spreadsheet_id' => env('GOOGLE_SHEETS_SPREADSHEET_ID'),
+        'range' => env('GOOGLE_SHEETS_RANGE', 'Transactions!A:K'),
     ],
     'twilio' => [
         'account_sid' => env('TWILIO_ACCOUNT_SID'),
@@ -20,5 +22,6 @@ return [
     ],
     'meta_whatsapp' => [
         'token' => env('META_WHATSAPP_TOKEN'),
+        'verify_token' => env('META_WHATSAPP_VERIFY_TOKEN', 'moneymate-verify-token'),
     ],
 ];
